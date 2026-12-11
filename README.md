@@ -13,6 +13,6 @@ A Python command-line tool that automatically sorts messy folders into customiza
 ## Installation
 
 ```bash
-git clone [https://github.com/maskman345/file-organizer-cli.git](https://github.com/maskman345/file-organizer-cli.git)
+git clone https://github.com/maskman349/file-organizer-cli.git
 cd file-organizer-cli
 pip install -r requirements.txt
