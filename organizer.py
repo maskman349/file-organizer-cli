@@ -1,4 +1,4 @@
-from core.sorter import organize_folder
+from core.duplicates import report_duplicates
 
 # Preview changes without touching any files
-organize_folder("test_folder", dry_run=False)
+report_duplicates("test_folder")
