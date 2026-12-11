@@ -12,6 +12,16 @@ DEFAULT_CATEGORIES = {
 }
 
 
+def format_size(num_bytes: int) -> str:
+    """Convert raw bytes into a readable size (B, KB, MB, GB)."""
+    size = float(num_bytes)
+    for unit in ["B", "KB", "MB", "GB"]:
+        if size < 1024 or unit == "GB":
+            return f"{num_bytes} B" if unit == "B" else f"{size:.2f} {unit}"
+        size /= 1024
+    return f"{num_bytes} B"
+
+
 def load_categories(config_path: str = "config.json") -> dict[str, list[str]]:
     """Load category rules from a JSON file, or fall back to built-in defaults."""
     path = Path(config_path)
@@ -61,7 +71,7 @@ def get_unique_destination(destination_folder: Path, filename: str) -> Path:
 def organize_folder(
     folder_path: str, dry_run: bool = True, config_path: str = "config.json"
 ) -> None:
-    """Sort files into category subfolders. Preview only if dry_run=True."""
+    """Sort files into category subfolders and print a summary report."""
     target = Path(folder_path)
 
     if not target.exists():
@@ -70,9 +80,12 @@ def organize_folder(
 
     categories = load_categories(config_path)
     moved_count = 0
+    total_bytes = 0
+    category_counts: dict[str, int] = {}
 
     for item in target.iterdir():
         if item.is_file():
+            file_size = item.stat().st_size
             category = get_category(item.suffix.lower(), categories)
             category_folder = target / category
             destination = get_unique_destination(category_folder, item.name)
@@ -85,6 +98,21 @@ def organize_folder(
                 print(f"[MOVED]   {item.name}  --->  {category}/{destination.name}")
 
             moved_count += 1
+            total_bytes += file_size
+            category_counts[category] = category_counts.get(category, 0) + 1
 
     if moved_count == 0:
         print("No loose files found to organize.")
+        return
+
+    mode_label = "DRY RUN PREVIEW" if dry_run else "ORGANIZATION SUMMARY"
+    print("\n" + "=" * 40)
+    print(f" {mode_label}")
+    print("=" * 40)
+    for category, count in sorted(category_counts.items()):
+        print(f"  {category:<15}: {count} file(s)")
+    print("-" * 40)
+    action_word = "Files to move" if dry_run else "Total files moved"
+    print(f"  {action_word:<18}: {moved_count}")
+    print(f"  Total data size   : {format_size(total_bytes)}")
+    print("=" * 40)
