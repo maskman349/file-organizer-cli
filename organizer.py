@@ -19,6 +19,11 @@ def main() -> None:
         action="store_true",
         help="Preview file moves without changing anything on disk",
     )
+    organize_parser.add_argument(
+        "--config",
+        default="config.json",
+        help="Path to a custom JSON category rules file (default: config.json)",
+    )
 
     # Command 2: duplicates
     dup_parser = subparsers.add_parser(
@@ -34,7 +39,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "organize":
-        organize_folder(args.folder, dry_run=args.dry_run)
+        organize_folder(args.folder, dry_run=args.dry_run, config_path=args.config)
     elif args.command == "duplicates":
         if args.delete:
             clean_duplicates(args.folder)
