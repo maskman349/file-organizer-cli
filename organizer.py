@@ -1,6 +1,6 @@
 import argparse
 from core.sorter import organize_folder
-from core.duplicates import report_duplicates
+from core.duplicates import report_duplicates, clean_duplicates
 
 
 def main() -> None:
@@ -25,13 +25,21 @@ def main() -> None:
         "duplicates", help="Scan a folder and subfolders for duplicate files"
     )
     dup_parser.add_argument("folder", help="Path to the folder to scan")
+    dup_parser.add_argument(
+        "--delete",
+        action="store_true",
+        help="Move duplicate copies to the Recycle Bin while keeping the oldest file",
+    )
 
     args = parser.parse_args()
 
     if args.command == "organize":
         organize_folder(args.folder, dry_run=args.dry_run)
     elif args.command == "duplicates":
-        report_duplicates(args.folder)
+        if args.delete:
+            clean_duplicates(args.folder)
+        else:
+            report_duplicates(args.folder)
 
 
 if __name__ == "__main__":
