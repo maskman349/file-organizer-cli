@@ -31,13 +31,29 @@ def find_duplicates(folder_path: str) -> dict[str, list[Path]]:
         print(f"Folder not found: {folder_path}")
         return {}
 
-    seen_hashes: dict[str, list[Path]] = {}
-
-    # rglob("*") searches the main folder AND all subfolders
+    # Stage 1: Group files by exact byte size (fast metadata check, no file reading)
+    files_by_size: dict[int, list[Path]] = {}
     for item in target.rglob("*"):
         if item.is_file():
-            file_hash = get_file_hash(item)
-            seen_hashes.setdefault(file_hash, []).append(item)
+            try:
+                file_size = item.stat().st_size
+                files_by_size.setdefault(file_size, []).append(item)
+            except OSError:
+                # Skip locked or restricted system files
+                continue
+
+    # Stage 2: Only hash files when at least 2 files share the exact same byte size
+    seen_hashes: dict[str, list[Path]] = {}
+    for same_size_files in files_by_size.values():
+        if len(same_size_files) < 2:
+            continue
+
+        for item in same_size_files:
+            try:
+                file_hash = get_file_hash(item)
+                seen_hashes.setdefault(file_hash, []).append(item)
+            except OSError:
+                continue
 
     # Keep only hashes that appeared more than once
     return {h: paths for h, paths in seen_hashes.items() if len(paths) > 1}
